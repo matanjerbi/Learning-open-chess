@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s), app = $('#app');
 const START = new Chess().fen(), DAY = 864e5, WAIT = [0, 1, 3, 7, 16, 35];
 const epd = f => f.split(' ').slice(0, 4).join(' ');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const bidi = s => esc(s).replace(/\u200f/g, '').replace(/[A-Za-z0-9][\w+#=!?–-]*(?: [A-Za-z0-9][\w+#=!?–-]*)*/g, m => `<bdi dir="ltr">${m}</bdi>`);
+const bidi = s => esc(s).replace(/\u200f/g, '').replace(/[A-Za-z0-9][\w+#=!?–/-]*(?: [A-Za-z0-9][\w+#=!?–/-]*)*/g, m => `<bdi dir="ltr">${m}</bdi>`);
 const ltr = s => `<bdi dir="ltr">${esc(s)}</bdi>`;
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
