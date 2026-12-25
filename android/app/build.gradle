@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.matanjerbi.bythebook'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.matanjerbi.bythebook'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName(System.getenv('VERSION_NAME') ?: 'dev')
+    }
+    // מפתח קבוע בריפו, כדי שכל עדכון יותקן מעל הגרסה הקיימת
+    signingConfigs { release { storeFile file('../release.keystore'); storePassword 'bythebook2026'; keyAlias 'bythebook'; keyPassword 'bythebook2026' } }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs = ['../../www'] } }
+    lint { checkReleaseBuilds false }
+}
