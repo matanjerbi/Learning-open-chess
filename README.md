@@ -18,5 +18,6 @@
 - [Stockfish.js](https://github.com/nmrugg/stockfish.js) – GPL-3.0
 - [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) – CC0
 - כלי הלוח: Celtic מאת [Maurizio Monge](https://github.com/maurimo/chess-art) – MIT
+- הניקוד נוצר עם [Nakdimon](https://github.com/elazarg/nakdimon) – MIT, ותוקן ידנית
 - [chess.js](https://github.com/jhlywa/chess.js) – BSD-2-Clause
 - הגופנים Karantina ו-Rubik – OFL

@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -41,10 +42,13 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.addJavascriptInterface(new Voice(), "Native");
+        web.addJavascriptInterface(new Speaker(), "Native");
         tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) hebrew = tts.setLanguage(new Locale("iw", "IL")) >= TextToSpeech.LANG_AVAILABLE;
-        });
+            if (status != TextToSpeech.SUCCESS) return;
+            boolean ok = tts.setLanguage(new Locale("iw", "IL")) >= TextToSpeech.LANG_AVAILABLE;
+            if (ok) bestVoice();
+            hebrew = ok;
+        }, "com.google.android.tts"); // אם המנוע של גוגל לא מותקן, המערכת עוברת לברירת המחדל
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
             @Override public void onDone(String id) { finished(id); }
@@ -54,13 +58,27 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
+    /** בוחר את הקול העברי האיכותי ביותר שכבר מותקן במכשיר. */
+    private void bestVoice() {
+        try {
+            Voice best = tts.getVoice();
+            for (Voice v : tts.getVoices()) {
+                String lang = v.getLocale().getLanguage();
+                if (!(lang.equals("iw") || lang.equals("he")) || v.isNetworkConnectionRequired()
+                        || v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (best == null || v.getQuality() > best.getQuality()) best = v;
+            }
+            if (best != null) tts.setVoice(best);
+        } catch (RuntimeException ignored) { }
+    }
+
     private void finished(String id) {
         int n = Integer.parseInt(id);
         runOnUiThread(() -> web.evaluateJavascript("window.ttsDone && ttsDone(" + n + ")", null));
     }
 
     /** קריינות הסרטונים, דרך מנוע הדיבור של הטלפון. */
-    private class Voice {
+    private class Speaker {
         @JavascriptInterface public boolean ready() { return hebrew; }
         @JavascriptInterface public void stop() { tts.stop(); }
         @JavascriptInterface public void speak(String text, String id, float rate) {
