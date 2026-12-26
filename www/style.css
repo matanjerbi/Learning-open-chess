@@ -98,3 +98,4 @@ input,textarea{width:100%;background:var(--k);border:0;border-radius:14px;paddin
 
 .btn{text-align:center}.row .btn{padding-inline:10px}#ctl .row .btn{white-space:nowrap;font-size:17px}
 @media(min-height:760px){.say{font-size:21px}}
+#tick{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;justify-content:flex-end}#tick span{font-weight:700;font-size:16px;line-height:1;padding:6px 9px;border-radius:8px;opacity:.32;transition:opacity .2s}#tick .w{background:#fff;color:#1d1a18}#tick .b{background:#1d1a18;color:#fff}#tick .on{opacity:1}

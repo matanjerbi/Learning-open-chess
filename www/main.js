@@ -203,17 +203,19 @@ function film({ o, scenes, top, exit, title, endLabel, onEnd }) {
     const v = canSpeak(); $('#vo').innerHTML = v ? ico(S.voice ? 'snd' : 'mute') : ''; $('#vo').style.visibility = v ? '' : 'hidden';
     app.querySelectorAll('.scrub button').forEach((b, k) => b.classList.toggle('dn', k <= i));
   };
+  const row = (s, n) => { const m = s.fens.filter(f => f.move); $('#tick')?.remove(); if (s.fens.length < 2 || !m.length) return; const d = document.createElement('div'); d.id = 'tick'; d.dir = 'ltr'; d.innerHTML = m.map((f, j) => `<span class="${f.move.color} ${j < n ? 'on' : ''}">${esc(f.move.san)}</span>`).join(''); $('#say').prepend(d); };
   const put = f => { c.load(f.fen); board.set(c, f.move); };
   async function go(k, still) {
     if (k >= scenes.length) return end(); k = Math.max(0, k);
     const t = ++token, live = () => t === token && me === run, s = scenes[k], sp = S.fast ? 1.5 : 1; hush(); over = false; i = k; $('#done')?.remove(); ui();
     say(s.head ? bidi(s.head) : '', s.html || bidi(s.text));
-    if (still) { put(s.fens.at(-1)); board.show(s.marks); return; }
+    if (still) { put(s.fens.at(-1)); board.show(s.marks); row(s, 99); return; }
     put(k ? scenes[k - 1].fens.at(-1) : { fen: new Chess().fen() });
     const voice = S.voice && canSpeak() && !s.fast;
     const spoke = voice ? Promise.race([new Promise(r => speak((s.head ? s.head + '. ' : '') + s.text, sp, r)), sleep(6000 + s.text.length * 170)]) : sleep(s.fast ? 0 : (900 + s.text.length * 62) / sp);
     await sleep((s.fast ? 120 : 420) / sp); if (!live()) return;
-    for (const f of s.fens) if (f.fen !== c.fen()) { put(f); click(f.move?.captured ? 220 : 300); await sleep((s.fast ? 430 : s.fens.length > 3 ? 620 : 780) / sp); if (!live()) return; }
+    let n = 0; row(s, 0);
+    for (const f of s.fens) if (f.fen !== c.fen()) { put(f); if (f.move) row(s, ++n); click(f.move?.captured ? 220 : 300); await sleep((s.fast ? 430 : 1000) / sp); if (!live()) return; }
     board.show(s.marks); await spoke; if (!live()) return; await sleep((s.fast ? 150 : 550) / sp); if (live() && playing) go(k + 1);
   }
   function end() {
@@ -223,7 +225,7 @@ function film({ o, scenes, top, exit, title, endLabel, onEnd }) {
   const stop = () => { if (me !== run) return window.removeEventListener('app-pause', stop); if (over || !playing) return; playing = false; token++; ui(); go(i, true); };
   window.addEventListener('app-pause', stop);
   const toggle = () => { if (over) { playing = true; go(0); } else if (playing) stop(); else { playing = true; go(i); } };
-  on('#pp', toggle); $('#bd').onclick = toggle; on('#nx', () => go(i + 1, !playing)); on('#pv', () => go(over ? i : i - 1, !playing)); on('.scrub [data-k]', e => go(+e.dataset.k, !playing));
+  on('#pp', toggle); $('#bd').onclick = toggle; on('#nx', () => go(i + 1)); on('#pv', () => go(over ? i : i - 1, !playing)); on('.scrub [data-k]', e => go(+e.dataset.k, !playing));
   on('#sp', () => { S.fast = !S.fast; save(); ui(); }); on('#vo', () => { S.voice = !S.voice; save(); go(i, !playing); });
   ui(); setTimeout(ui, 900); // מנוע הדיבור נטען ברקע
   if (!title) return go(0);
@@ -240,7 +242,7 @@ function introFilm(o, exit) {
   film({ o, scenes, top: tl('הסיפור של הפתיחה'), exit, title: true, endLabel: 'לווריאציה הראשונה', onEnd: () => { S.film[o.id] = 1; mark(); lesson(o.lines[0], exit); } });
 }
 function lineScenes(l) {
-  const at = i => i < 0 ? { fen: new Chess().fen() } : { fen: l.seq[i].after, move: { from: l.seq[i].from, to: l.seq[i].to, captured: l.seq[i].cap } }, out = [];
+  const at = i => i < 0 ? { fen: new Chess().fen() } : { fen: l.seq[i].after, move: { from: l.seq[i].from, to: l.seq[i].to, captured: l.seq[i].cap, san: l.seq[i].san, color: l.seq[i].color } }, out = [];
   let i = l.known > 3 ? l.known : 0; // מה שכבר נלמד רץ מהר, והסרטון מאט כשמגיעים למשהו חדש
   if (l.film) out.push({ fens: [at(-1)], text: l.film[0], head: l.name });
   if (i) out.push({ fens: l.seq.slice(0, i).map((_, k) => at(k)), text: 'עד כאן אתה כבר מכיר.', fast: true });
