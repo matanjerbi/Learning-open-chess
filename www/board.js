@@ -1,13 +1,13 @@
 // לוח שחמט: ציור, הזזה בגרירה או בשתי נגיעות, חצים והדגשות.
 const ROLE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+export const PIC = k => `pieces/${k[0]}${k[1].toUpperCase()}.svg`;
 export class Board {
   constructor(el, { flip = false, onMove, legal }) {
     Object.assign(this, { el, flip, onMove, legal, pcs: new Map(), sel: null, on: false, marks: [], last: [] });
-    el.classList.add('cg-wrap');
-    el.innerHTML = '<svg id="arr" viewBox="0 0 8 8"></svg>';
+        el.innerHTML = '<svg id="arr" viewBox="0 0 8 8"></svg>';
     for (let i = 0; i < 8; i++) {
-      this.coord(flip ? 'hgfedcba'[i] : 'abcdefgh'[i], `left:${i * 12.5 + 10.4}%;bottom:1%;color:${i % 2 ? 'var(--dk)' : 'var(--lt)'}`);
-      this.coord(flip ? i + 1 : 8 - i, `left:.8%;top:${i * 12.5 + 1}%;color:${i % 2 ? 'var(--lt)' : 'var(--dk)'}`);
+      this.coord(flip ? 'hgfedcba'[i] : 'abcdefgh'[i], `left:${i * 12.5 + 10.4}%;bottom:1%;color:${i % 2 ? 'var(--sd)' : 'var(--sl)'}`);
+      this.coord(flip ? i + 1 : 8 - i, `left:.8%;top:${i * 12.5 + 1}%;color:${i % 2 ? 'var(--sl)' : 'var(--sd)'}`);
     }
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.moveP(e));
@@ -32,11 +32,11 @@ export class Board {
       let i = c.length ? free.indexOf((move && c.find(([f]) => f === move.from)) || c[0]) : -1;
       let o;
       if (i >= 0) o = free.splice(i, 1)[0][1];
-      else { o = { k, d: document.createElement('piece') }; o.d.className = `pc ${ROLE[k[1]]} ${k[0] === 'w' ? 'white' : 'black'}`; this.el.append(o.d); }
+      else { o = { k, d: document.createElement('div') }; o.d.className = 'pc'; o.d.style.backgroundImage = `url(${PIC(k)})`; this.el.append(o.d); }
       next.set(s, o);
     }
     free.forEach(([, o]) => o.d.remove());
-    this.pcs = next; this.last = move ? [move.from, move.to] : []; this.sel = null; this.marks = []; this.arrow(); this.place(); this.draw();
+    this.pcs = next; for (const [s, o] of next) o.d.classList.toggle('mv', s === move?.to); this.last = move ? [move.from, move.to] : []; this.sel = null; this.marks = []; this.arrow(); this.place(); this.draw();
   }
   place() { for (const [s, o] of this.pcs) { const [x, y] = this.xy(s); o.d.classList.remove('drag'); o.d.style.transform = `translate(${x * 100}%,${y * 100}%)`; } }
   draw() {
@@ -46,12 +46,17 @@ export class Board {
     if (this.sel) { add(this.sel, 'sel'); this.legal(this.sel).forEach(m => add(m.to, 'to' + (this.pcs.has(m.to) ? ' cap' : ''))); }
   }
   mark(list) { this.marks = list; this.draw(); }
-  arrow(from, to, color = '#1c6f52') {
-    const a = this.el.querySelector('#arr'); if (!from) { a.innerHTML = ''; return; }
-    const [x, y] = this.xy(from).map(v => v + .5), [u, v] = this.xy(to).map(v => v + .5), L = Math.hypot(u - x, v - y), dx = (u - x) / L, dy = (v - y) / L;
-    const ex = u - dx * .42, ey = v - dy * .42, w = .23;
-    a.innerHTML = `<g fill="${color}" stroke="${color}" opacity=".88"><line x1="${x + dx * .25}" y1="${y + dy * .25}" x2="${ex}" y2="${ey}" stroke-width=".17" stroke-linecap="round"/><path stroke="none" d="M${u - dx * .05} ${v - dy * .05}L${ex - dy * w} ${ey + dx * w}L${ex + dy * w} ${ey - dx * w}Z"/></g>`;
+  arrow(from, to) { this.arrows(from ? [[from, to]] : []); }
+  arrows(list, color = '#ffd23f') {
+    this.el.querySelector('#arr').innerHTML = list.map(([from, to], i) => {
+      const [x, y] = this.xy(from).map(v => v + .5), [u, v] = this.xy(to).map(v => v + .5), L = Math.hypot(u - x, v - y), dx = (u - x) / L, dy = (v - y) / L;
+      const ex = u - dx * .45, ey = v - dy * .45, w = .25;
+      const A = `x1="${x + dx * .28}" y1="${y + dy * .28}" x2="${ex}" y2="${ey}" stroke-linecap="round"`, H = `M${u - dx * .06} ${v - dy * .06}L${ex - dy * w} ${ey + dx * w}L${ex + dy * w} ${ey - dx * w}Z`;
+      return `<g opacity=".95" style="animation-delay:${i * .35}s"><g stroke="#23180a" fill="#23180a" stroke-linejoin="round"><line ${A} stroke-width=".25"/><path stroke-width=".08" d="${H}"/></g><line ${A} stroke="${color}" stroke-width=".16"/><path fill="${color}" d="${H}"/></g>`;
+    }).join('');
   }
+  // סימונים מתסריט: "f3e5" חץ, "e5" משבצת
+  show(marks) { const m = (marks || '').split(' ').filter(Boolean); this.mark(m.filter(x => x.length === 2).map(x => [x, 'glow'])); this.arrows(m.filter(x => x.length === 4).map(x => [x.slice(0, 2), x.slice(2)])); }
   try(from, to) {
     const ms = this.legal(from).filter(m => m.to === to); if (!ms.length) return false;
     this.sel = null; this.draw();
@@ -59,8 +64,8 @@ export class Board {
     return true;
   }
   promo(ms) {
-    const d = document.createElement('div'); d.className = 'dlg cg-wrap'; d.innerHTML = '<div><h3>לאיזה כלי להכתיר?</h3><div class="promo"></div></div>';
-    for (const t of 'qrbn') { const m = ms.find(m => m.promotion === t), b = document.createElement('button'); b.setAttribute('aria-label', ROLE[t]); b.innerHTML = `<piece class="pc ${ROLE[t]} ${m.color === 'w' ? 'white' : 'black'}"></piece>`; b.onclick = () => { d.remove(); this.onMove(m); }; d.querySelector('.promo').append(b); }
+    const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = '<div><h3>לאיזה כלי להכתיר?</h3><div class="promo"></div></div>';
+    for (const t of 'qrbn') { const m = ms.find(m => m.promotion === t), b = document.createElement('button'); b.setAttribute('aria-label', ROLE[t]); b.style.backgroundImage = `url(${PIC(m.color + t)})`; b.onclick = () => { d.remove(); this.onMove(m); }; d.querySelector('.promo').append(b); }
     d.onclick = e => { if (e.target === d) { d.remove(); this.place(); } }; document.body.append(d);
   }
   down(e) {

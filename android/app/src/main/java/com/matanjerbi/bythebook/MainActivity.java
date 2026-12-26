@@ -3,6 +3,9 @@ package com.matanjerbi.bythebook;
 import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -11,17 +14,20 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /** מציג את האפליקציה מתוך הקבצים שב-APK. אין הרשאת אינטרנט. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean hebrew;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF13201D);
+        web.setBackgroundColor(0xFF8E2F1C);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -34,9 +40,36 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Voice(), "Native");
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) hebrew = tts.setLanguage(new Locale("iw", "IL")) >= TextToSpeech.LANG_AVAILABLE;
+        });
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) { finished(id); }
+            @Override public void onError(String id) { finished(id); }
+        });
         setContentView(web);
         web.loadUrl("https://" + HOST + "/index.html");
     }
+
+    private void finished(String id) {
+        int n = Integer.parseInt(id);
+        runOnUiThread(() -> web.evaluateJavascript("window.ttsDone && ttsDone(" + n + ")", null));
+    }
+
+    /** קריינות הסרטונים, דרך מנוע הדיבור של הטלפון. */
+    private class Voice {
+        @JavascriptInterface public boolean ready() { return hebrew; }
+        @JavascriptInterface public void stop() { tts.stop(); }
+        @JavascriptInterface public void speak(String text, String id, float rate) {
+            tts.setSpeechRate(rate);
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) finished(id);
+        }
+    }
+
+    @Override protected void onPause() { super.onPause(); web.evaluateJavascript("window.appPause && appPause()", null); }
 
     private WebResourceResponse asset(String path) {
         Map<String, String> h = new HashMap<>();
@@ -56,6 +89,8 @@ public class MainActivity extends Activity {
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".json")) return "application/json";
         if (p.endsWith(".wasm")) return "application/wasm";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".webp")) return "image/webp";
         if (p.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
@@ -64,5 +99,5 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.appBack ? appBack() : false", r -> { if (!"true".equals(r)) finish(); });
     }
 
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { tts.shutdown(); web.destroy(); super.onDestroy(); }
 }

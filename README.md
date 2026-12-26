@@ -1,11 +1,13 @@
 # לפי הספר
 
-אפליקציית אנדרואיד לתרגול פתיחות שחמט. עובדת בלי אינטרנט.
+אפליקציית אנדרואיד ללימוד פתיחות שחמט. עובדת בלי אינטרנט.
 
 [הורדת ה-APK האחרון](https://github.com/matanjerbi/Learning-open-chess/releases/latest/download/ByTheBook.apk)
 
 - `www/openings.js` – הפתיחות: מהלכים ב-SAN והסבר בסוגריים מסולסלים
-- `www/app.js` – לימוד, מבחן, סטיות, משחק, חזרות והוספת פתיחות
+- `www/films.js` – תסריטי הסרטונים
+- `www/main.js` – מסלולים, סרטונים, תרגול ומשחק
+- `www/voice.js` – קריינות בעברית דרך מנוע הדיבור של הטלפון
 - `tools/check-openings.js` – הבדיקה של הקווים מול מאגר השמות של Lichess ומול Stockfish
 - `android/` – מעטפת האנדרואיד. כל push ל-main בונה APK ומפרסם גרסה
 
@@ -15,6 +17,6 @@
 
 - [Stockfish.js](https://github.com/nmrugg/stockfish.js) – GPL-3.0
 - [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) – CC0
-- כלי הלוח (cburnett) מתוך [chessground](https://github.com/lichess-org/chessground) – GPL-3.0
+- כלי הלוח: Celtic מאת [Maurizio Monge](https://github.com/maurimo/chess-art) – MIT
 - [chess.js](https://github.com/jhlywa/chess.js) – BSD-2-Clause
-- הגופנים Frank Ruhl Libre ו-Assistant – OFL
+- הגופנים Karantina ו-Rubik – OFL
