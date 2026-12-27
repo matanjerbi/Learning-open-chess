@@ -111,6 +111,7 @@ const I = {
   snd: '<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5"/>',
   left: '<path d="M17 5L7 12l10 7zM5 5v14"/>', right: '<path d="M7 5l10 7-10 7zM19 5v14"/>',
   bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', cup: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 14v4M8 21h8"/>',
+  grid: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   bin: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path stroke-width="4" d="M8.5 6v12M15.5 6v12"/>',
   star: '<path d="M12 2l3 6.7 7.2.8-5.4 4.9 1.5 7.2L12 18l-6.3 3.6 1.5-7.2L1.8 9.5 9 8.700z"/>'
 };
@@ -139,7 +140,7 @@ function home() {
   const card = o => { const st = stations(o), n = st.find(s => !s.done), any = st.some(s => s.done);
     return `<div class="card" data-o="${esc(o.id)}" style="${vars(o)}">${art(o)}<div class="tx"><h2>${short(o)}</h2><p>${bidi(o.hook)}</p><div class="pips">${st.map(s => `<i class="${s.done ? 'on' : ''}"></i>`).join('')}</div>
     <button class="btn pri" data-go="${esc(o.id)}">${n?.t === 'film' ? ico('play', 1) + 'צפה בסרטון הפתיחה' : !n ? 'למסלול' : any ? `<span>המשך: ${bidi(n.name)}</span>` : 'התחל ללמוד'}</button></div></div>`; };
-  screen(`<div class="home"><div class="top"><div class="side"><button data-s="w" class="${S.side === 'w' ? 'on' : ''}">לבן</button><button data-s="b" class="${S.side === 'b' ? 'on' : ''}">שחור</button></div>
+  screen(`<div class="home"><div class="top"><div class="side"><button data-s="w" class="${S.side === 'w' ? 'on' : ''}">לבן</button><button data-s="b" class="${S.side === 'b' ? 'on' : ''}">שחור</button></div><button class="ic" id="all" aria-label="כל הפתיחות">${ico('grid')}</button>
   <div class="stat">${str ? `<span aria-label="רצף ימים">${ico('fire', 1)}${str}</span>` : ''}${tot ? `<span aria-label="כוכבים">${ico('star', 1)}${tot}</span>` : ''}</div></div>
   <div class="reel">${list.map(card).join('')}<div class="card" style="${vars(PLAIN)}"><div class="tx"><h2>פתיחה משלך</h2><p>שחק אותה על הלוח או הדבק PGN, ותקבל לה מסלול וסרטונים.</p><button class="btn pri" id="add">${ico('plus')}הוסף פתיחה</button></div></div></div>
   <div class="dots">${'<i></i>'.repeat(list.length + 1)}</div></div>${nav('learn')}`, null);
@@ -150,6 +151,10 @@ function home() {
     if (b !== cur) { cur = b; dots.forEach((e, i) => e.classList.toggle('on', i === b)); theme(list[b] || PLAIN); if (list[b]) S.last[S.side] = list[b].id; }
   };
   if (start) cards[start].scrollIntoView({ inline: 'center', block: 'nearest' }); look(); reel.onscroll = look;
+  on('#all', () => {
+    const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = `<div class="allop"><h3>כל הפתיחות</h3>${['w', 'b'].map(x => `<p>${x === 'w' ? 'בלבן' : 'בשחור'}</p><div class="grid">${BOOK.filter(o => o.side === x).map(pk).join('')}</div>`).join('')}</div>`;
+    document.body.append(d); d.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { const o = get(b.dataset.p); S.side = o.side; S.last[o.side] = o.id; save(); d.remove(); course(o.id); } else if (e.target === d) d.remove(); };
+  });
   on('.card[data-o]', e => course(e.dataset.o)); on('[data-go]', e => { const o = get(e.dataset.go), n = nextOf(o); n ? openStation(o, n) : course(o.id); });
   on('[data-s]', e => { S.side = e.dataset.s; save(); home(); }); on('#add', () => addScreen()); bindNav();
 }
